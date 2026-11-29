@@ -50,6 +50,8 @@ svg text{fill:var(--mute);font-size:11px}
 .fgz{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));width:220px;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 4px 18px rgba(0,0,0,.25);z-index:20;touch-action:none}
 .fgz[hidden],#fgb[hidden]{display:none}.fgh{display:flex;justify-content:space-between;align-items:center;padding:4px 8px;cursor:grab;font-size:12px;color:var(--mute);border-bottom:1px solid var(--line)}.fgh button{padding:0 8px;line-height:1.4}
 .fgn{text-align:center;margin-top:-30px;position:relative}.fgn b{font-size:26px;font-variant-numeric:tabular-nums}.fgn span{display:block;font-size:12px;color:var(--mute)}.fgs{font-size:12px;color:var(--mute);text-align:center;padding:2px 8px 8px;font-variant-numeric:tabular-nums}
+.fgw{padding:6px 8px;font-size:13px;font-weight:600;text-align:center;color:#0d1117}.fgw.k1{background:hsl(45 90% 55%)}.fgw.k2{background:hsl(8 85% 58%);animation:fgp .6s infinite alternate}
+.fgz.k2{border-color:hsl(8 85% 58%)}.fgz.k2 .fgh{color:hsl(8 85% 58%);font-weight:600}@keyframes fgp{to{opacity:.65}}@media(prefers-reduced-motion:reduce){.fgw.k2{animation:none}}
 body.sh{animation:sh .6s}@keyframes sh{0%,100%{transform:none}15%{transform:translate(-8px,4px)}30%{transform:translate(7px,-5px)}45%{transform:translate(-6px,-3px)}60%{transform:translate(5px,4px)}80%{transform:translate(-3px,2px)}}
 @media(prefers-reduced-motion:reduce){body.sh{animation:none}}
 #dy[data-m=static] .ro,#dy[data-m=ramp] .so{display:none}
@@ -123,7 +125,7 @@ td.op{box-shadow:inset 0 0 0 3px #0d1117}
 <div class="charts"><div class="card"><h2>Torque and power</h2><div id="d2"></div></div><div class="card"><h2>AFR trace</h2><div id="d1"></div></div><div class="card"><h2>Timing and knock</h2><div id="d4"></div></div></div></div>
 </main></div></div>
 <div id="boom" hidden role="alertdialog" aria-labelledby="bt"><h2 id="bt">Engine blown</h2><p id="boomwhy"></p><p>The motor is scrap. Build a new one and start the tune from the beginning.</p><button id="again">Start from the beginning</button></div>
-<div id="fgz" class="fgz"><div class="fgh" id="fgh"><span>Live AFR</span><button id="fgc" aria-label="Collapse gauge">&minus;</button></div><div id="fgb"><svg viewBox="0 0 200 112" width="100%" id="gs" role="img" aria-label="AFR gauge"></svg><div class="fgn"><b id="fa">--</b><span id="fl"></span></div><div class="fgs" id="fs"></div></div></div>
+<div id="fgz" class="fgz"><div class="fgh" id="fgh"><span id="fgt">Live AFR</span><button id="fgc" aria-label="Collapse gauge">&minus;</button></div><div id="fgb"><div class="fgw" id="fgw" role="alert" hidden></div><svg viewBox="0 0 200 112" width="100%" id="gs" role="img" aria-label="AFR gauge"></svg><div class="fgn"><b id="fa">--</b><span id="fl"></span></div><div class="fgs" id="fs"></div></div></div>
 <script>
 const RPMS=[];for(let r=1000;r<=8000;r+=500)RPMS.push(r);
 const MAPS=[30,40,50,60,70,80,90,100,120,140,160,180,200,250,300,350,400,450,500];
@@ -305,13 +307,14 @@ function feedPt(){const th=+$('th').value,bo=+$('bo').value;
 function gaugeInit(){const R=78,pt=(f,r)=>[100+r*Math.cos(Math.PI*(1-f)),100-r*Math.sin(Math.PI*(1-f))],f=l=>(l-.55)/.7;let g='';
  [[.55,.8,'var(--rich)'],[.8,.92,'var(--ok)'],[.92,1.05,'hsl(48 85% 50%)'],[1.05,1.25,'var(--lean)']].forEach(z=>{g+=`<path d="M${pt(f(z[0]),R)} A${R} ${R} 0 0 1 ${pt(f(z[1]),R)}" fill="none" stroke-width="14" style="stroke:${z[2]}"/>`});
  g+='<line id="gt" x1="100" y1="100" x2="100" y2="100" stroke-width="4" style="stroke:var(--acc)"/><line id="gn" x1="100" y1="100" x2="100" y2="24" stroke-width="3" stroke-linecap="round" style="stroke:var(--ink)"/><circle cx="100" cy="100" r="6" style="fill:var(--ink)"/>';$('gs').innerHTML=g}
-function gauge(p,meas){const fr=l=>Math.max(0,Math.min(1,(l-.55)/.7)),pt=(f,r)=>[100+r*Math.cos(Math.PI*(1-f)),100-r*Math.sin(Math.PI*(1-f))],lm=meas/S.st,lt=p.tgt/S.st,n=pt(fr(lm),70),a=pt(fr(lt),60),b=pt(fr(lt),92),e=(meas-p.tgt)/p.tgt*100,set=(id,o)=>{for(const k in o)$(id).setAttribute(k,o[k])};
+function warnInfo(p,kn){if(kn>=20)return{l:2,m:'KNOCK: retard the timing here now'};if(p.dg)return{l:2,m:'Danger: running lean under boost. Add fuel before going further.'};if(p.egt>980)return{l:2,m:'Exhaust over-temperature: reduce load or add fuel'};if(kn>=12)return{l:1,m:'Knock starting: stop advancing timing here'};return{l:0,m:''}}
+function gauge(p,meas,kn){const fr=l=>Math.max(0,Math.min(1,(l-.55)/.7)),pt=(f,r)=>[100+r*Math.cos(Math.PI*(1-f)),100-r*Math.sin(Math.PI*(1-f))],lm=meas/S.st,lt=p.tgt/S.st,n=pt(fr(lm),70),a=pt(fr(lt),60),b=pt(fr(lt),92),e=(meas-p.tgt)/p.tgt*100,set=(id,o)=>{for(const k in o)$(id).setAttribute(k,o[k])};
  set('gn',{x2:n[0],y2:n[1]});set('gt',{x1:a[0],y1:a[1],x2:b[0],y2:b[1]});$('fa').textContent=meas.toFixed(1);
- $('fl').textContent=`λ ${lm.toFixed(2)}, target ${p.tgt.toFixed(1)} (${e>0?'+':''}${e.toFixed(1)}%)`;$('fs').innerHTML=`${p.r} rpm, ${pfu(p.m)}, ${(p.th??0).toFixed(0)}% throttle<br>Timing ${p.adv.toFixed(1)}°, knock ${p.kn.toFixed(0)}, ${p.tq.toFixed(0)} Nm`}
+ $('fl').textContent=`λ ${lm.toFixed(2)}, target ${p.tgt.toFixed(1)} (${e>0?'+':''}${e.toFixed(1)}%)`;$('fs').innerHTML=`${p.r} rpm, ${pfu(p.m)}, ${(p.th??0).toFixed(0)}% throttle<br>Timing ${p.adv.toFixed(1)}°, knock ${kn.toFixed(0)}, ${p.tq.toFixed(0)} Nm`;const wi=warnInfo(p,kn),z=$('fgw');z.hidden=!wi.l;z.textContent=wi.m;z.className='fgw k'+wi.l;$('fgz').classList.toggle('k2',wi.l===2);$('fgt').textContent=wi.l===2?'WARNING':wi.l?'Caution':'Live AFR'}
 setInterval(()=>{if(blown)return;read();tk++;const rp=ramping&&rampPt,p=rp?rampPt:feedPt(),tau=+$('wl').value;
  if(rp&&p.am!==undefined)GM=p.am;else GM=(GM===null||!tau)?p.afr:GM+(p.afr-GM)*(1-Math.exp(-.2/tau));
  const meas=GM*(1+(Math.random()-.5)*.008),q={...p,am:meas,er:(meas-p.tgt)/p.tgt*100,tq:p.tq*(1+(Math.random()-.5)*.012),kn:Math.max(0,p.kn+(Math.random()-.5)*3)};q.kw=q.tq*p.r*Math.PI/30000;
- tiles(q);gauge(p,meas);markOP(p);$('warn').textContent=p.dg?'Danger: running lean under boost. Add fuel before going further.':'';
+ tiles(q);gauge(p,meas,q.kn);markOP(p);$('warn').textContent=warnInfo(p,q.kn).m;
  scope.push([tk*.2,meas,p.tgt,q.tq,q.kn]);if(scope.length>150)scope.shift();const t0=scope[scope.length-1][0];
  if(tk%2===0){const c=$('sch').value,P=x=>scope.map(y=>[y[0]-t0,y[x]]);$('d3').innerHTML=c==='afr'?chart([{n:'Target',s:'var(--ok)',d:'5 4',p:P(2)},{n:'Measured',s:'var(--acc)',p:P(1)}],'AFR'):c==='tq'?chart([{n:'Torque (Nm)',s:'var(--lean)',p:P(3)}],''):chart([{n:'Knock',s:'var(--lean)',p:P(4)}],'')}
  if(!ramping){const n=nearest(p);D[n.i][n.j]={a:meas,e:q.er,n:1};DT[n.i][n.j]={tq:q.tq,kn:q.kn,n:1};if(tk%5===0)draw();hit(p,.2)}
