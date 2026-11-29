@@ -52,6 +52,7 @@ svg text{fill:var(--mute);font-size:11px}
 .fgn{text-align:center;margin-top:-30px;position:relative}.fgn b{font-size:26px;font-variant-numeric:tabular-nums}.fgn span{display:block;font-size:12px;color:var(--mute)}.fgs{font-size:12px;color:var(--mute);text-align:center;padding:2px 8px 8px;font-variant-numeric:tabular-nums}
 .fgw{padding:6px 8px;font-size:13px;font-weight:600;text-align:center;color:#0d1117}.fgw.k1{background:hsl(45 90% 55%)}.fgw.k2{background:hsl(8 85% 58%);animation:fgp .6s infinite alternate}
 .fgz.k2{border-color:hsl(8 85% 58%)}.fgz.k2 .fgh{color:hsl(8 85% 58%);font-weight:600}@keyframes fgp{to{opacity:.65}}@media(prefers-reduced-motion:reduce){.fgw.k2{animation:none}}
+.estop{background:hsl(8 80% 48%);color:#fff;border-color:hsl(8 80% 38%);font-weight:700}.estop:hover{background:hsl(8 80% 42%);border-color:hsl(8 80% 32%)}.estop.off{background:hsl(140 55% 34%);border-color:hsl(140 55% 26%)}
 body.sh{animation:sh .6s}@keyframes sh{0%,100%{transform:none}15%{transform:translate(-8px,4px)}30%{transform:translate(7px,-5px)}45%{transform:translate(-6px,-3px)}60%{transform:translate(5px,4px)}80%{transform:translate(-3px,2px)}}
 @media(prefers-reduced-motion:reduce){body.sh{animation:none}}
 #dy[data-m=static] .ro,#dy[data-m=ramp] .so{display:none}
@@ -118,14 +119,14 @@ td.op{box-shadow:inset 0 0 0 3px #0d1117}
 <h2 style="margin-top:14px">Dyno log</h2>
 <div class="tw" style="max-height:280px;overflow-y:auto"><table id="lt"></table></div>
 <div class="hist" id="hist"></div></div>
-<div class="card pb" id="pb"><div class="row"><h2 style="margin:0">Dyno run</h2><button id="run2">Start run</button><label class="il"><input id="lk" type="checkbox" style="width:auto;vertical-align:-2px"> Lock dyno to selected cell</label><label class="il"><input id="fg" type="checkbox" checked style="width:auto;vertical-align:-2px"> Floating AFR gauge</label><label class="il"><input id="sn" type="checkbox" style="width:auto;vertical-align:-2px"> Engine sound</label><div class="hp"><span>Engine health</span><div class="hpb"><i id="hpf"></i></div><b id="hpv">100%</b></div></div>
+<div class="card pb" id="pb"><div class="row"><h2 style="margin:0">Dyno run</h2><button id="run2">Start run</button><button id="estop" class="estop">Emergency stop</button><label class="il"><input id="lk" type="checkbox" style="width:auto;vertical-align:-2px"> Lock dyno to selected cell</label><label class="il"><input id="fg" type="checkbox" checked style="width:auto;vertical-align:-2px"> Floating AFR gauge</label><label class="il"><input id="sn" type="checkbox" style="width:auto;vertical-align:-2px"> Engine sound</label><div class="hp"><span>Engine health</span><div class="hpb"><i id="hpf"></i></div><b id="hpv">100%</b></div></div>
 <p class="read" id="warn" style="color:var(--lean);min-height:0;margin:0 0 6px"></p>
 <div class="tiles" id="tl"></div>
 <div class="card" style="margin-bottom:12px"><div class="row"><h2 style="margin:0">Live scope, last 30 seconds</h2><select id="sch" style="width:auto"><option value="afr">AFR</option><option value="tq">Torque</option><option value="kn">Knock</option></select></div><div id="d3"></div></div>
 <div class="charts"><div class="card"><h2>Torque and power</h2><div id="d2"></div></div><div class="card"><h2>AFR trace</h2><div id="d1"></div></div><div class="card"><h2>Timing and knock</h2><div id="d4"></div></div></div></div>
 </main></div></div>
 <div id="boom" hidden role="alertdialog" aria-labelledby="bt"><h2 id="bt">Engine blown</h2><p id="boomwhy"></p><p>The motor is scrap. Build a new one and start the tune from the beginning.</p><button id="again">Start from the beginning</button></div>
-<div id="fgz" class="fgz"><div class="fgh" id="fgh"><span id="fgt">Live AFR</span><button id="fgc" aria-label="Collapse gauge">&minus;</button></div><div id="fgb"><div class="fgw" id="fgw" role="alert" hidden></div><svg viewBox="0 0 200 112" width="100%" id="gs" role="img" aria-label="AFR gauge"></svg><div class="fgn"><b id="fa">--</b><span id="fl"></span></div><div class="fgs" id="fs"></div></div></div>
+<div id="fgz" class="fgz"><div class="fgh" id="fgh"><span id="fgt">Live AFR</span><span><button id="fstop" class="estop" aria-label="Emergency stop" style="padding:0 8px;line-height:1.4;margin-right:6px">STOP</button><button id="fgc" aria-label="Collapse gauge">&minus;</button></span></div><div id="fgb"><div class="fgw" id="fgw" role="alert" hidden></div><svg viewBox="0 0 200 112" width="100%" id="gs" role="img" aria-label="AFR gauge"></svg><div class="fgn"><b id="fa">--</b><span id="fl"></span></div><div class="fgs" id="fs"></div></div></div>
 <script>
 const RPMS=[];for(let r=1000;r<=8000;r+=500)RPMS.push(r);
 const MAPS=[30,40,50,60,70,80,90,100,120,140,160,180,200,250,300,350,400,450,500];
@@ -214,20 +215,20 @@ function dch(P=curRun,Q=prevRun){P=P||[];const EM='<p class="sub" style="margin:
  $('d1').innerHTML=A.length?chart(A,'AFR'):EM;
  $('d2').innerHTML=P.length?chart([...(Q&&Q.length?[{n:'Previous torque',s:'var(--mute)',d:'3 4',p:Q.map(p=>[p.r,p.tq])}]:[]),{n:'Torque (Nm)',s:'var(--lean)',p:P.map(p=>[p.r,p.tq])},{n:'Power (kW)',s:'var(--acc)',p:P.map(p=>[p.r,p.kw])}],''):EM;
  $('d4').innerHTML=P.length?chart([{n:'Timing (deg)',s:'var(--acc)',p:P.map(p=>[p.r,p.adv])},{n:'Knock',s:'var(--lean)',p:P.map(p=>[p.r,p.kn])}],''):EM}
-function ramp(why,anim,real){if(blown)return;if(lock){$('lk').checked=false;$('lk').onchange()}read();clearTimeout(tm);ramping=false;const th=+$('th').value,bo=+$('bo').value,r0=+$('r0').value,r1=Math.min(+$('r1').value,S.limit),st=Math.max(50,+$('rs').value),rate=Math.max(50,+$('rr').value),tau=+$('wl').value,pts=[];let am=null;
+function ramp(why,anim,real){if(blown||eoff)return;if(lock){$('lk').checked=false;$('lk').onchange()}read();clearTimeout(tm);ramping=false;const th=+$('th').value,bo=+$('bo').value,r0=+$('r0').value,r1=Math.min(+$('r1').value,S.limit),st=Math.max(50,+$('rs').value),rate=Math.max(50,+$('rr').value),tau=+$('wl').value,pts=[];let am=null;
  for(let r=r0;r<=r1;r+=st){const p=dpt(r,th,bo);am=(am===null||!tau)?p.afr:am+(p.afr-am)*(1-Math.exp(-st/rate/tau));p.am=am;p.er=(am-p.tgt)/p.tgt*100;pts.push(p)}
  if(!pts.length)return;lg=[];
- const rl=!!real&&$('dmg').checked;let hh=hp,bi=-1,bw='';
+ const rl=!!real&&$('dmg').checked;let hh=hp,bi=-1,bw='',stp=false;
  if(rl)for(let i=0;i<pts.length;i++){const d=dmgRate(pts[i]);hh-=d.r*st/rate;pts[i].hp=Math.max(0,hh);if(hh<=0){bi=i;bw=d.w;break}}
  if(bi>=0)pts.length=bi+1;
  const fin=()=>{ramping=false;rampPt=null;if(S.asp==='turbo'&&pts[pts.length-1].m>S.baro+50)bov();if(rl){hp=pts[pts.length-1].hp;setHP()}prevRun=curRun;curRun=pts;dch();
   const avg=pts.reduce((a,p)=>a+Math.abs(p.er),0)/pts.length;let w=pts[0],pk=pts[0];pts.forEach(p=>{if(Math.abs(p.er)>Math.abs(w.er))w=p;if(p.kw>pk.kw)pk=p});
   const ok=pts.filter(p=>Math.abs(p.er)<=2.5).length;runN++;
-  hist.unshift(`#${runN} ${th}% throttle${S.asp==='turbo'?', '+bf(bo)+' boost':''} (${why}): avg error ${avg.toFixed(1)}%, worst ${w.er>0?'+':''}${w.er.toFixed(1)}% at ${w.r} rpm, ${ok}/${pts.length} on target, peak ${pk.kw.toFixed(0)} kW at ${pk.r} rpm, ${Math.max(...pts.map(p=>p.tq)).toFixed(0)} Nm peak torque${bi>=0?' | ENGINE BLOWN':rl?' | health '+Math.round(hp)+'%':real?'':' | preview'}`);hist=hist.slice(0,10);$('hist').innerHTML=hist.join('<br>');
+  hist.unshift(`#${runN} ${th}% throttle${S.asp==='turbo'?', '+bf(bo)+' boost':''} (${why}${stp?', stopped early':''}): avg error ${avg.toFixed(1)}%, worst ${w.er>0?'+':''}${w.er.toFixed(1)}% at ${w.r} rpm, ${ok}/${pts.length} on target, peak ${pk.kw.toFixed(0)} kW at ${pk.r} rpm, ${Math.max(...pts.map(p=>p.tq)).toFixed(0)} Nm peak torque${bi>=0?' | ENGINE BLOWN':rl?' | health '+Math.round(hp)+'%':real?'':' | preview'}`);hist=hist.slice(0,10);$('hist').innerHTML=hist.join('<br>');
   if(bi>=0)blow(bw,pts[bi]);draw()};
  const sp=+$('sp').value;if(!anim||!sp){$('lt').innerHTML=HEAD+pts.map(ROW).join('');pts.forEach(rec);fin();draw();return}
- let k=0;ramping=true;$('lt').innerHTML=HEAD;const step=()=>{if(k>=pts.length){fin();return}$('lt').innerHTML=HEAD+pts.slice(0,++k).map(ROW).join('');const q=pts[k-1];rampPt=q;rec(q);dch(pts.slice(0,k),curRun);if(k%3===0)draw();if(rl){hp=q.hp;setHP()}$('lt').parentElement.scrollTop=1e9;tm=setTimeout(step,sp)};step()}
-function logPt(){read();const p=feedPt(),meas=GM??p.afr;p.am=meas;p.er=(meas-p.tgt)/p.tgt*100;lg.push(p);rec(p);$('lt').innerHTML=HEAD+lg.map(ROW).join('');$('lt').parentElement.scrollTop=1e9;dch();draw()}
+ let k=0;ramping=true;curAbort=()=>{stp=true;clearTimeout(tm);if(k>0){pts.length=k;fin()}else ramping=false};$('lt').innerHTML=HEAD;const step=()=>{if(k>=pts.length){fin();return}$('lt').innerHTML=HEAD+pts.slice(0,++k).map(ROW).join('');const q=pts[k-1];rampPt=q;rec(q);dch(pts.slice(0,k),curRun);if(k%3===0)draw();if(rl){hp=q.hp;setHP()}$('lt').parentElement.scrollTop=1e9;tm=setTimeout(step,sp)};step()}
+function logPt(){if(eoff)return;read();const p=feedPt(),meas=GM??p.afr;p.am=meas;p.er=(meas-p.tgt)/p.tgt*100;lg.push(p);rec(p);$('lt').innerHTML=HEAD+lg.map(ROW).join('');$('lt').parentElement.scrollTop=1e9;dch();draw()}
 function reg(){return{a:Math.min(sel.i,ext.i),b:Math.max(sel.i,ext.i),c:Math.min(sel.j,ext.j),d:Math.max(sel.j,ext.j)}}
 function inR(i,j){const g=reg();return i>=g.a&&i<=g.b&&j>=g.c&&j<=g.d}
 function snap(){U.push(JSON.stringify([T,TA]));if(U.length>40)U.shift()}
@@ -250,7 +251,7 @@ $('tabs').innerHTML=[['dyno','Dyno'],['tune','Tuning'],['both','Both']].map(v=>`
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset,mark=a=>document.querySelectorAll(`button[data-${a}]`).forEach(x=>x.setAttribute('aria-pressed',x===b));
  if(D.m){$('dy').dataset.m=D.m;mark('m')}else if(D.t){$('mn').dataset.v=D.t;mark('t')}else if(D.k)tool(D.k);else if(D.mp)setMap(D.mp)});
 $('dy').oninput=draw;
-let hp=100,blown=false,running=false,ramping=false,AC=null,AE=null;
+let hp=100,blown=false,running=false,ramping=false,AC=null,AE=null,eoff=false,curAbort=null;
 function dmgRate(p){const l=p.afr/S.st,g=p.m-S.baro,tf=(S.fuel==='e85'?.4:1)*(1+Math.max(0,S.iat-25)/60),lim={stock:100,forged:250,built:400}[S.build]||250;let r=0,w='';
  const up=(k,t)=>{if(k>r){r=k;w=t}};
  if(g>5)up(Math.max(0,l-.92)*(g/100)*120*tf,'Detonation: it ran far too lean under boost');
@@ -264,7 +265,7 @@ function hit(p,dt){if(!$('dmg').checked)return;const d=dmgRate(p);if(d.r>0){hp=M
 function blow(w,p){if(blown)return;blown=true;running=false;ramping=false;rampPt=null;clearTimeout(tm);hp=0;setHP();$('eng').textContent='Hold at point';boomSnd();document.body.classList.add('sh');
  $('boomwhy').textContent=`${w}. It let go at ${p.r} rpm and ${pfu(p.m)}, with AFR ${p.afr.toFixed(1)} against a target of ${p.tgt.toFixed(1)}.`;
  setTimeout(()=>{$('boom').hidden=false;document.body.classList.remove('sh')},900)}
-function startOver(){T.forEach(r=>r.fill(100));MAPS.forEach((m,i)=>RPMS.forEach((r,j)=>TA[i][j]=baseAdv(r,m)));hp=100;blown=false;running=false;ramping=false;clearTimeout(tm);hist=[];runN=0;lg=[];U=[];curRun=null;prevRun=null;sel={i:7,j:6};ext={i:7,j:6};
+function startOver(){eoff=false;estopLbl();T.forEach(r=>r.fill(100));MAPS.forEach((m,i)=>RPMS.forEach((r,j)=>TA[i][j]=baseAdv(r,m)));hp=100;blown=false;running=false;ramping=false;clearTimeout(tm);hist=[];runN=0;lg=[];U=[];curRun=null;prevRun=null;sel={i:7,j:6};ext={i:7,j:6};
  $('hist').innerHTML='';$('lt').innerHTML='';$('boom').hidden=true;$('eng').textContent='Hold at point';setHP();clearData();GM=null;scope=[];rampPt=null;emptyLog();dch();draw()}
 function sndInit(){if(AC){AC.resume();return}try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}
  const A=AC,mk=v=>{const g=A.createGain();g.gain.value=v;return g},nb=A.createBuffer(1,A.sampleRate,A.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
@@ -311,7 +312,7 @@ function warnInfo(p,kn){if(kn>=20)return{l:2,m:'KNOCK: retard the timing here no
 function gauge(p,meas,kn){const fr=l=>Math.max(0,Math.min(1,(l-.55)/.7)),pt=(f,r)=>[100+r*Math.cos(Math.PI*(1-f)),100-r*Math.sin(Math.PI*(1-f))],lm=meas/S.st,lt=p.tgt/S.st,n=pt(fr(lm),70),a=pt(fr(lt),60),b=pt(fr(lt),92),e=(meas-p.tgt)/p.tgt*100,set=(id,o)=>{for(const k in o)$(id).setAttribute(k,o[k])};
  set('gn',{x2:n[0],y2:n[1]});set('gt',{x1:a[0],y1:a[1],x2:b[0],y2:b[1]});$('fa').textContent=meas.toFixed(1);
  $('fl').textContent=`λ ${lm.toFixed(2)}, target ${p.tgt.toFixed(1)} (${e>0?'+':''}${e.toFixed(1)}%)`;$('fs').innerHTML=`${p.r} rpm, ${pfu(p.m)}, ${(p.th??0).toFixed(0)}% throttle<br>Timing ${p.adv.toFixed(1)}°, knock ${kn.toFixed(0)}, ${p.tq.toFixed(0)} Nm`;const wi=warnInfo(p,kn),z=$('fgw');z.hidden=!wi.l;z.textContent=wi.m;z.className='fgw k'+wi.l;$('fgz').classList.toggle('k2',wi.l===2);$('fgt').textContent=wi.l===2?'WARNING':wi.l?'Caution':'Live AFR'}
-setInterval(()=>{if(blown)return;read();tk++;const rp=ramping&&rampPt,p=rp?rampPt:feedPt(),tau=+$('wl').value;
+setInterval(()=>{if(blown)return;if(eoff){offFeed();return}read();tk++;const rp=ramping&&rampPt,p=rp?rampPt:feedPt(),tau=+$('wl').value;
  if(rp&&p.am!==undefined)GM=p.am;else GM=(GM===null||!tau)?p.afr:GM+(p.afr-GM)*(1-Math.exp(-.2/tau));
  const meas=GM*(1+(Math.random()-.5)*.008),q={...p,am:meas,er:(meas-p.tgt)/p.tgt*100,tq:p.tq*(1+(Math.random()-.5)*.012),kn:Math.max(0,p.kn+(Math.random()-.5)*3)};q.kw=q.tq*p.r*Math.PI/30000;
  tiles(q);gauge(p,meas,q.kn);markOP(p);$('warn').textContent=warnInfo(p,q.kn).m;
@@ -319,6 +320,12 @@ setInterval(()=>{if(blown)return;read();tk++;const rp=ramping&&rampPt,p=rp?rampP
  if(tk%2===0){const c=$('sch').value,P=x=>scope.map(y=>[y[0]-t0,y[x]]);$('d3').innerHTML=c==='afr'?chart([{n:'Target',s:'var(--ok)',d:'5 4',p:P(2)},{n:'Measured',s:'var(--acc)',p:P(1)}],'AFR'):c==='tq'?chart([{n:'Torque (Nm)',s:'var(--lean)',p:P(3)}],''):chart([{n:'Knock',s:'var(--lean)',p:P(4)}],'')}
  if(!ramping){const n=nearest(p);D[n.i][n.j]={a:meas,e:q.er,n:1};DT[n.i][n.j]={tq:q.tq,kn:q.kn,n:1};if(tk%5===0)draw();hit(p,.2)}
  if(!blown)snd(p.r,p.th??0,true,p)},200);
+function offFeed(){snd(0,0,false);$('tl').innerHTML='<div class="tile"><span>Engine</span><b>Stopped</b></div>';$('fa').textContent='--';$('fl').textContent='Engine stopped';$('fs').textContent='';
+ const z=$('fgw');z.hidden=false;z.textContent='Engine stopped';z.className='fgw k1';$('fgz').classList.remove('k2');$('fgt').textContent='Stopped';$('warn').textContent='Engine is off. Press Restart engine to continue.'}
+function estopLbl(){['estop','fstop'].forEach(id=>{const b=$(id);b.textContent=eoff?(id==='fstop'?'START':'Restart engine'):(id==='fstop'?'STOP':'Emergency stop');b.classList.toggle('off',eoff)})}
+function estopToggle(){if(blown)return;
+ if(!eoff){eoff=true;running=false;if(lock){$('lk').checked=false;$('lk').onchange()}if(ramping&&curAbort)curAbort();ramping=false;rampPt=null;snd(0,0,false);$('eng').textContent='Hold at point'}else{eoff=false;GM=null}
+ estopLbl();draw()}
 let pu='kpa';
 function pf(k){return S.u==='psi'?((k-101.3)/6.895).toFixed(1):k.toFixed(0)}
 function UL(){return S.u==='psi'?'psi':'kPa'}
@@ -331,12 +338,13 @@ function setU(){const n=$('un').value,fo=pu==='psi'?6.895:1,fn=n==='psi'?6.895:1
 $('un').onchange=setU;
 $('lp').onclick=logPt;
 $('run').onclick=$('run2').onclick=()=>ramp('manual test',true,true);
-$('eng').onclick=()=>{if(blown)return;running=!running;$('eng').textContent=running?'Release to idle':'Hold at point';if(running&&$('sn').checked)sndInit();if(!running)snd(0,0,false)};
+$('eng').onclick=()=>{if(blown||eoff)return;running=!running;$('eng').textContent=running?'Release to idle':'Hold at point';if(running&&$('sn').checked)sndInit();if(!running)snd(0,0,false)};
 (()=>{const z=$('fgz'),h=$('fgh');let dx=0,dy=0,on=false;h.onpointerdown=e=>{if(e.target.closest('button'))return;on=true;const r=z.getBoundingClientRect();dx=e.clientX-r.left;dy=e.clientY-r.top;h.setPointerCapture(e.pointerId)};
  h.onpointermove=e=>{if(!on)return;z.style.left=Math.max(0,Math.min(innerWidth-z.offsetWidth,e.clientX-dx))+'px';z.style.top=Math.max(0,Math.min(innerHeight-z.offsetHeight,e.clientY-dy))+'px';z.style.right='auto';z.style.bottom='auto'};h.onpointerup=()=>{on=false};
  $('fgc').onclick=()=>{$('fgb').hidden=!$('fgb').hidden};$('fg').onchange=()=>{z.hidden=!$('fg').checked}})();
 $('lk').onchange=()=>{lock=$('lk').checked;if(lock){$('dy').dataset.m='static';document.querySelectorAll('button[data-m]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m==='static'))}else{running=false;$('eng').textContent='Hold at point'}draw()};
 $('sn').onchange=()=>{if($('sn').checked)sndInit();else snd(0,0,false)};
-$('again').onclick=startOver;$('rl').onchange=e=>{rampM=+e.target.value};
+$('again').onclick=startOver;
+$('estop').onclick=$('fstop').onclick=estopToggle;document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!eoff)estopToggle()});$('rl').onchange=e=>{rampM=+e.target.value};
 emptyLog();dch();setHP();gaugeInit();draw();
 </script></body></html>
